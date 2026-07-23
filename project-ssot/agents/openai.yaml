@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project SSOT"
+  short_description: "Set up AGENTS.md and docs-based SSOT project documentation"
+  default_prompt: "Use $project-ssot to apply the SSOT documentation system to this repository."

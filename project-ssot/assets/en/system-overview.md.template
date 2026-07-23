@@ -1,0 +1,56 @@
+# System Overview
+
+## Purpose
+
+Explain the overall system structure at a glance.
+
+`docs/architecture/system-overview.md` is the fixed entry point for every architecture question. Read this document first, then read only documents linked here that are relevant to the question or task.
+
+## High-Level Architecture
+
+```text
+User
+-> Frontend
+-> Backend
+-> Database
+```
+
+## Components
+
+### Frontend
+
+Role:
+
+Main technologies:
+
+### Backend
+
+Role:
+
+Main technologies:
+
+### Database
+
+Role:
+
+Main technologies:
+
+### External Systems
+
+-
+
+## Data Flow
+
+1.
+2.
+3.
+
+## Key Design Principles
+
+-
+
+## Related Documents
+
+Project-specific detailed architecture documents must be linked here together with their roles. Do not guess unlinked filenames.
+
+- None — replace this item with the first detail document's link and role when it is added.

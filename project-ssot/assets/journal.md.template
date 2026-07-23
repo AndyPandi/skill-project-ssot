@@ -1,0 +1,22 @@
+# {{YEAR_MONTH}}
+
+## {{DATE}}
+
+### 완료
+
+- docs 기반 SSOT 문서 구조를 초기화했습니다.
+
+### 이슈
+
+-
+
+### 결정
+
+- `docs/project-state.md`를 현재 상태의 Single Source of Truth로 채택했습니다.
+
+### 다음 단계
+
+- `docs/project-state.md`에 프로젝트별 현재 상태를 채웁니다.
+- `docs/architecture/system-overview.md`에 구조 상세를 채웁니다.
+
+---
