@@ -1,4 +1,6 @@
 interface:
   display_name: "Project SSOT"
   short_description: "Set up AGENTS.md and docs-based SSOT project documentation"
+  icon_small: "./assets/skill-ssot-icon64.png"
+  icon_large: "./assets/skill-ssot-icon100.png"
   default_prompt: "Use $project-ssot to apply the SSOT documentation system to this repository."
