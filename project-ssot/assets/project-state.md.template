@@ -1,7 +1,7 @@
 # 프로젝트 상태
 
 이 문서는 `{{PROJECT_NAME}}`의 현재 상태를 기록하는 유일한 Single Source of Truth입니다.
-작업 이력은 `docs/journal/`에, 구조 상세는 `docs/architecture/`에 둡니다.
+작업 이력은 `ssot/journal/`에, 구조 상세는 `ssot/architecture/`에 둡니다.
 
 ## 프로젝트 목적
 
@@ -9,7 +9,7 @@
 
 ## 현재 아키텍처
 
-현재 아키텍처를 요약합니다. 상세 내용은 `docs/architecture/*`에 둡니다.
+현재 아키텍처를 요약합니다. 상세 내용은 `ssot/architecture/*`에 둡니다.
 
 ### Frontend
 

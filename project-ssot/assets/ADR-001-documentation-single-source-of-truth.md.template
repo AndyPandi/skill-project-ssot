@@ -11,13 +11,13 @@
 
 ## 결정
 
-docs 기반 Single Source of Truth 문서 체계를 사용합니다.
+`ssot/` 기반 Single Source of Truth 문서 체계를 사용합니다.
 
-- `docs/project-state.md`는 현재 상태의 유일한 source of truth입니다.
-- `docs/README.md`는 문서 헌법을 정의합니다.
-- `docs/architecture/*`는 현재 시스템 동작과 구조를 설명합니다.
-- `docs/decisions/ADR-XXX-*.md`는 중요한 결정을 기록합니다.
-- `docs/journal/YYYY-MM.md`는 완료된 작업 이력을 기록합니다.
+- `ssot/project-state.md`는 현재 상태의 유일한 source of truth입니다.
+- `ssot/README.md`는 문서 헌법을 정의합니다.
+- `ssot/architecture/*`는 현재 시스템 동작과 구조를 설명합니다.
+- `ssot/decisions/ADR-XXX-*.md`는 중요한 결정을 기록합니다.
+- `ssot/journal/YYYY-MM.md`는 완료된 작업 이력을 기록합니다.
 - `AGENTS.md`는 AI 에이전트가 이 구조를 읽고 유지하도록 지시합니다.
 
 ## 고려한 대안

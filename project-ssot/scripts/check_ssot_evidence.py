@@ -122,7 +122,10 @@ def _validate_repository_source(
         return
     try:
         candidate.resolve(strict=True).relative_to(root.resolve(strict=True))
-    except (FileNotFoundError, ValueError):
+        if candidate.samefile(root / state_path):
+            errors.append(f"{label}.path must not cite the project-state file itself")
+            return
+    except (OSError, ValueError):
         errors.append(f"{label}.path escapes the project root: {relative!r}")
         return
     if not candidate.is_file():
@@ -275,13 +278,30 @@ def _load_state(root: Path, state_path: str, errors: list[str]) -> str | None:
         return None
 
 
+def markdown_lines(lines):
+    """Yield original zero-based line numbers outside fenced examples."""
+    fence = ""
+    for index, line in enumerate(lines):
+        stripped = line.lstrip()
+        if fence:
+            if stripped.startswith(fence) and not stripped.rstrip().strip(fence[0]):
+                fence = ""
+            continue
+        match = re.match(r"(```+|~~~+)", stripped)
+        if match and not (stripped.startswith("`") and "`" in stripped[match.end():]):
+            fence = match.group()
+            continue
+        yield index, line
+
+
 def validate_project(
     root: Path,
     *,
     today: date | None = None,
     require: bool = False,
     max_age_days: int | None = None,
-    state_path: str = "docs/project-state.md",
+    state_path: str = "ssot/project-state.md",
+    records: list[dict] | None = None,
 ) -> CheckReport:
     errors: list[str] = []
     if max_age_days is not None and max_age_days < 0:
@@ -300,27 +320,13 @@ def validate_project(
         )
 
     lines = text.splitlines()
-    in_fence = False
-    fence_marker = ""
     current_h2: str | None = None
     critical_claim_lines: list[int] = []
     covered_claim_lines: set[int] = set()
     claim_ids: list[str] = []
     marker_count = 0
 
-    for index, line in enumerate(lines):
-        stripped = line.lstrip()
-        if stripped.startswith(("```", "~~~")):
-            marker = stripped[:3]
-            if not in_fence:
-                in_fence = True
-                fence_marker = marker
-            elif marker == fence_marker:
-                in_fence = False
-                fence_marker = ""
-            continue
-        if in_fence:
-            continue
+    for index, line in markdown_lines(lines):
         heading = H2_PATTERN.fullmatch(line)
         if heading:
             current_h2 = heading.group("title").strip()
@@ -342,6 +348,7 @@ def validate_project(
             )
         else:
             covered_claim_lines.add(index - 1)
+        before = len(errors)
         claim_id = _validate_marker(
             match.group("payload"),
             root=root,
@@ -353,6 +360,8 @@ def validate_project(
         )
         if claim_id is not None:
             claim_ids.append(claim_id)
+            if records is not None and len(errors) == before:
+                records.append(json.loads(match.group("payload")))
 
     duplicates = sorted(
         {claim_id for claim_id in claim_ids if claim_ids.count(claim_id) > 1}
@@ -375,10 +384,10 @@ def validate_project(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Validate optional evidence markers in docs/project-state.md without executing them."
+        description="Validate optional evidence markers in ssot/project-state.md without executing them."
     )
     parser.add_argument("target", nargs="?", default=".")
-    parser.add_argument("--state-path", default="docs/project-state.md")
+    parser.add_argument("--state-path", default="ssot/project-state.md")
     parser.add_argument("--require", action="store_true")
     parser.add_argument("--max-age-days", type=int)
     parser.add_argument("--today")

@@ -11,13 +11,13 @@ Without clear document roles, current state, architecture notes, decisions, and 
 
 ## Decision
 
-Use a docs-based Single Source of Truth system:
+Keep the official project records under `ssot/`.
 
-- `docs/project-state.md` is the only current-state source of truth.
-- `docs/README.md` defines the documentation constitution.
-- `docs/architecture/*` describes current system behavior and structure.
-- `docs/decisions/ADR-XXX-*.md` records important decisions.
-- `docs/journal/YYYY-MM.md` records completed work history.
+- `ssot/project-state.md` is the only current-state source of truth.
+- `ssot/README.md` defines the documentation constitution.
+- `ssot/architecture/*` describes current system behavior and structure.
+- `ssot/decisions/ADR-XXX-*.md` records important decisions.
+- `ssot/journal/YYYY-MM.md` records completed work history.
 - `AGENTS.md` instructs AI agents to read and maintain this structure.
 
 ## Alternatives Considered

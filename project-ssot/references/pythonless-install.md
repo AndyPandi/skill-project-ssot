@@ -77,12 +77,12 @@ Use this exact source-to-target map:
 | Template | Target |
 | --- | --- |
 | `AGENTS.md.template` | `AGENTS.md` |
-| `docs-README.md.template` | `docs/README.md` |
-| `project-state.md.template` | `docs/project-state.md` |
-| `ideas.md.template` | `docs/ideas/YYYY-MM-brainstorming.md` |
-| `system-overview.md.template` | `docs/architecture/system-overview.md` |
-| `ADR-001-documentation-single-source-of-truth.md.template` | `docs/decisions/ADR-001-documentation-single-source-of-truth.md` |
-| `journal.md.template` | `docs/journal/YYYY-MM.md` |
+| `docs-README.md.template` | `ssot/README.md` |
+| `project-state.md.template` | `ssot/project-state.md` |
+| `ideas.md.template` | `ssot/ideas/YYYY-MM-brainstorming.md` |
+| `system-overview.md.template` | `ssot/architecture/system-overview.md` |
+| `ADR-001-documentation-single-source-of-truth.md.template` | `ssot/decisions/ADR-001-documentation-single-source-of-truth.md` |
+| `journal.md.template` | `ssot/journal/YYYY-MM.md` |
 
 Render every planned output before creating the target lock or making the first
 managed-directory or managed-document mutation. A fresh fallback installation
@@ -91,7 +91,10 @@ project name, and date.
 
 ## Existing-Content Decisions
 
-Apply the Contract v3 rules from `SKILL.md` conservatively. Uncertainty always
+If either v3 marker or a legacy SSOT tree is present, stop before publication and use the explicit migration procedure. Never move ordinary docs or create a second current state. For Claude Code include root `CLAUDE.md` in the same safety checks. If absent, publish just `@AGENTS.md` with a final newline after the shared rules exist. Preserve an existing file and report any missing or duplicate active import for semantic review.
+
+
+Apply the Contract v4 rules from `SKILL.md` conservatively. Uncertainty always
 means preserve and review, never overwrite or mechanical repair.
 
 - Missing `AGENTS.md`: schedule the rendered file for create-only publication,
@@ -101,11 +104,12 @@ means preserve and review, never overwrite or mechanical repair.
   report `migration_review`, then use the semantic merge procedure in
   `SKILL.md` if the user asked to integrate that content.
   Never append to an existing `AGENTS.md` during Pythonless direct installation.
-- Missing `docs/README.md`: create it from the selected template. If existing
+- Missing `ssot/README.md`: create it from the selected template. If existing
   content is byte-for-byte equal to the fully rendered selected template,
   report it as `skipped`; otherwise preserve it and report `migration_review`.
 - Any other existing managed document: leave it byte-for-byte unchanged and
-  report it as `skipped`. Create only its missing peers.
+  report it as `skipped`. On reinstall, create only missing roles. Do not
+  generate a new empty month or duplicate an existing ADR-001.
 
 Never truncate, replace, rename, delete, or chmod an existing project file.
 
@@ -149,8 +153,8 @@ Read back every managed path before reporting success.
   so every original `{{PROJECT_NAME}}`, `{{DATE}}`, and `{{YEAR_MONTH}}` slot is
   replaced exactly once. Template-like text supplied inside a replacement value
   remains literal and must not be recursively substituted.
-- Confirm exactly one v3 AGENTS begin marker, one matching end marker, and one
-  v3 constitution marker in a fresh installation.
+- Confirm exactly one v4 AGENTS begin marker, one matching end marker, and one
+  v4 constitution marker in a fresh installation.
 - On a rerun, confirm all existing bytes remain unchanged and no duplicate
   contract block or marker was introduced.
 

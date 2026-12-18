@@ -4,7 +4,7 @@
 
 ### Completed
 
-- Initialized docs-based SSOT documentation structure.
+- Initialized the project records in `ssot/`.
 
 ### Issues
 
@@ -12,11 +12,11 @@
 
 ### Decisions
 
-- Adopted `docs/project-state.md` as the current-state Single Source of Truth.
+- Adopted `ssot/project-state.md` as the current-state Single Source of Truth.
 
 ### Next Steps
 
-- Fill project-specific content in `docs/project-state.md`.
-- Fill structure details in `docs/architecture/system-overview.md`.
+- Fill project-specific content in `ssot/project-state.md`.
+- Fill structure details in `ssot/architecture/system-overview.md`.
 
 ---

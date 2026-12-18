@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import secrets
 import stat
+import sys
 from string import Template
 from typing import Iterable, NamedTuple
 
@@ -19,77 +20,78 @@ SKILL_ROOT = Path(__file__).resolve().parents[1]
 ASSETS = SKILL_ROOT / "assets"
 DEFAULT_LANGUAGE = "ko"
 SUPPORTED_LANGUAGES = {"ko", "en"}
+BOUNDARY = ('`ssot/`에는 아래 역할의 공식 문서만 둡니다. 일반 문서·계획은 `docs/`에, 보고서·로그는 필요한 경우 `artifacts/`에 둡니다.', 'Reserve `ssot/` for the listed roles only. Use `docs/` for general documents and plans, and `artifacts/` for reports and logs when needed.')
 SSOT_HEADINGS = (
     "## Project SSOT 문서 규칙",
     "## Project SSOT Documentation Rules",
 )
-CURRENT_CONTRACT_VERSION = 3
+CURRENT_CONTRACT_VERSION = 4
 AGENTS_BEGIN = "<!-- project-ssot:agents-contract begin version={version} -->"
 AGENTS_END = "<!-- project-ssot:agents-contract end -->"
 CONSTITUTION_MARKER = "<!-- project-ssot:docs-constitution version={version} -->"
-AGENTS_V3_REQUIRED_TOKENS = (
-    "docs/README.md",
-    "docs/project-state.md",
-    "docs/architecture/system-overview.md",
-    "docs/decisions/",
-    "docs/journal/",
-    "docs/ideas/",
-    "docs/architecture/*",
-    "docs/decisions/ADR-XXX-*.md",
-    "docs/journal/YYYY-MM.md",
-    "docs/ideas/YYYY-MM-*.md",
+AGENTS_V4_REQUIRED_TOKENS = (
+    "ssot/README.md",
+    "ssot/project-state.md",
+    "ssot/architecture/system-overview.md",
+    "ssot/decisions/",
+    "ssot/journal/",
+    "ssot/ideas/",
+    "ssot/architecture/*",
+    "ssot/decisions/ADR-XXX-*.md",
+    "ssot/journal/YYYY-MM.md",
+    "ssot/ideas/YYYY-MM-*.md",
 )
-CONSTITUTION_V3_REQUIRED_TOKENS = AGENTS_V3_REQUIRED_TOKENS[:6]
-AGENTS_V3_REQUIRED_SEMANTIC_GROUPS = (
+CONSTITUTION_V4_REQUIRED_TOKENS = AGENTS_V4_REQUIRED_TOKENS[:6]
+AGENTS_V4_REQUIRED_SEMANTIC_GROUPS = (
     (
-        "프로젝트 변경 전 `docs/README.md`와 `docs/project-state.md`를 읽고, 현재 상태는 `docs/project-state.md`만을 기준으로 판단합니다.",
-        "Before project changes, read `docs/README.md` and `docs/project-state.md`; judge current state only by `docs/project-state.md`.",
+        "프로젝트 변경 전 `ssot/README.md`와 `ssot/project-state.md`를 읽고, 현재 상태는 `ssot/project-state.md`만을 기준으로 판단합니다.",
+        "Before project changes, read `ssot/README.md` and `ssot/project-state.md`; judge current state only by `ssot/project-state.md`.",
     ),
     ("## 문서 읽기 라우팅", "## Document Read Routing"),
     (
-        "| 현재 상태, 기능, 우선순위, 제약, 기술 부채 | `docs/project-state.md` |",
-        "| Current state, features, priorities, constraints, or technical debt | `docs/project-state.md` |",
+        "| 현재 상태, 기능, 우선순위, 제약, 기술 부채 | `ssot/project-state.md` |",
+        "| Current state, features, priorities, constraints, or technical debt | `ssot/project-state.md` |",
     ),
     (
-        "| 전체 아키텍처와 시스템 동작 | `docs/architecture/system-overview.md` |",
-        "| Overall architecture and system behavior | `docs/architecture/system-overview.md` |",
+        "| 전체 아키텍처와 시스템 동작 | `ssot/architecture/system-overview.md` |",
+        "| Overall architecture and system behavior | `ssot/architecture/system-overview.md` |",
     ),
     (
-        "| 중요한 결정과 이유 | `docs/decisions/`의 관련 ADR |",
-        "| Important decisions and reasons | The relevant ADR in `docs/decisions/` |",
+        "| 중요한 결정과 이유 | `ssot/decisions/`의 관련 ADR |",
+        "| Important decisions and reasons | The relevant ADR in `ssot/decisions/` |",
     ),
     (
-        "| 완료된 작업과 이력 | `docs/journal/`의 관련 월별 파일 |",
-        "| Completed work and history | The relevant monthly file in `docs/journal/` |",
+        "| 완료된 작업과 이력 | `ssot/journal/`의 관련 월별 파일 |",
+        "| Completed work and history | The relevant monthly file in `ssot/journal/` |",
     ),
     (
-        "| 채택되지 않은 아이디어 | `docs/ideas/`의 관련 파일 |",
-        "| Unadopted ideas | The relevant file in `docs/ideas/` |",
+        "| 채택되지 않은 아이디어 | `ssot/ideas/`의 관련 파일 |",
+        "| Unadopted ideas | The relevant file in `ssot/ideas/` |",
     ),
     (
-        "| 문서 역할과 유지보수 규칙 | `docs/README.md` |",
-        "| Document roles and maintenance rules | `docs/README.md` |",
+        "| 문서 역할과 유지보수 규칙 | `ssot/README.md` |",
+        "| Document roles and maintenance rules | `ssot/README.md` |",
     ),
     ("## 문서 쓰기 라우팅", "## Document Write Routing"),
     (
-        "- 현재 상태, 기능, 우선순위, 제약, 기술 부채, 로드맵이 바뀌면 `docs/project-state.md`를 갱신합니다.",
-        "- When current state, features, priorities, constraints, technical debt, or roadmap changes, update `docs/project-state.md`.",
+        "- 현재 상태, 기능, 우선순위, 제약, 기술 부채, 로드맵이 바뀌면 `ssot/project-state.md`를 갱신합니다.",
+        "- When current state, features, priorities, constraints, technical debt, or roadmap changes, update `ssot/project-state.md`.",
     ),
     (
-        "- 시스템 구조나 동작이 바뀌면 관련 `docs/architecture/*`를 갱신합니다.",
-        "- When system structure or behavior changes, update the relevant `docs/architecture/*`.",
+        "- 시스템 구조나 동작이 바뀌면 관련 `ssot/architecture/*`를 갱신합니다.",
+        "- When system structure or behavior changes, update the relevant `ssot/architecture/*`.",
     ),
     (
-        "- 중요한 결정은 새 `docs/decisions/ADR-XXX-*.md`로 기록합니다.",
-        "- Record an important decision in a new `docs/decisions/ADR-XXX-*.md`.",
+        "- 중요한 결정은 새 `ssot/decisions/ADR-XXX-*.md`로 기록합니다.",
+        "- Record an important decision in a new `ssot/decisions/ADR-XXX-*.md`.",
     ),
     (
-        "- 완료된 작업은 `docs/journal/YYYY-MM.md`에 기록합니다.",
-        "- Record completed work in `docs/journal/YYYY-MM.md`.",
+        "- 완료된 작업은 `ssot/journal/YYYY-MM.md`에 기록합니다.",
+        "- Record completed work in `ssot/journal/YYYY-MM.md`.",
     ),
     (
-        "- 미채택 아이디어는 `docs/ideas/YYYY-MM-*.md`에 기록하고, 채택되면 공식 문서로 승격합니다.",
-        "- Record unadopted ideas in `docs/ideas/YYYY-MM-*.md`, and promote them to official documents when adopted.",
+        "- 미채택 아이디어는 `ssot/ideas/YYYY-MM-*.md`에 기록하고, 채택되면 공식 문서로 승격합니다.",
+        "- Record unadopted ideas in `ssot/ideas/YYYY-MM-*.md`, and promote them to official documents when adopted.",
     ),
     (
         "세부 architecture 문서는 `system-overview.md`에서 연결된 관련 문서만 읽고 파일명을 추측하지 않습니다.",
@@ -100,71 +102,71 @@ AGENTS_V3_REQUIRED_SEMANTIC_GROUPS = (
         "Do not duplicate detailed project knowledge in `AGENTS.md`.",
     ),
     (
-        "하나의 변경이 여러 역할에 해당하면 관련 SSOT 문서를 모두 갱신합니다. 상세 규칙은 `docs/README.md`를 따릅니다.",
-        "When one change spans multiple roles, update every related SSOT document. Follow `docs/README.md` for detailed rules.",
+        "하나의 변경이 여러 역할에 해당하면 관련 SSOT 문서를 모두 갱신합니다. 상세 규칙은 `ssot/README.md`를 따릅니다.",
+        "When one change spans multiple roles, update every related SSOT document. Follow `ssot/README.md` for detailed rules.",
     ),
     (
         "요청이나 확인된 구현으로 확정되지 않은 프로젝트 사실을 추측해 문서화하지 않습니다. 변경 범위가 실질적으로 모호하면 SSOT 변경을 추론으로 확대하지 말고 모호함을 보고합니다.",
         "Do not document project facts that are not established by the request or verified implementation. If the change scope is materially ambiguous, report the ambiguity instead of broadening SSOT changes by inference.",
     ),
 )
-CONSTITUTION_V3_REQUIRED_SEMANTIC_GROUPS = (
+CONSTITUTION_V4_REQUIRED_SEMANTIC_GROUPS = (
     (
-        "현재 프로젝트 상태는 반드시 `docs/project-state.md`에만 기록합니다.",
-        "The current project state must be recorded only in `docs/project-state.md`.",
+        "현재 프로젝트 상태는 반드시 `ssot/project-state.md`에만 기록합니다.",
+        "The current project state must be recorded only in `ssot/project-state.md`.",
     ),
     ("### 문서 역할 분리", "### Document Role Separation"),
     (
-        "- `docs/project-state.md`: 지금 사실인 현재 상태",
-        "- `docs/project-state.md`: what is true now",
+        "- `ssot/project-state.md`: 지금 사실인 현재 상태",
+        "- `ssot/project-state.md`: what is true now",
     ),
     (
-        "- `docs/architecture/*`: 지금 시스템이 동작하는 방식",
-        "- `docs/architecture/*`: how the system works now",
+        "- `ssot/architecture/*`: 지금 시스템이 동작하는 방식",
+        "- `ssot/architecture/*`: how the system works now",
     ),
     (
-        "- `docs/decisions/*`: 중요한 결정이 내려진 이유",
-        "- `docs/decisions/*`: why important decisions were made",
+        "- `ssot/decisions/*`: 중요한 결정이 내려진 이유",
+        "- `ssot/decisions/*`: why important decisions were made",
     ),
     (
-        "- `docs/journal/*`: 완료된 작업이 일어난 시점과 이력",
-        "- `docs/journal/*`: when completed work happened",
+        "- `ssot/journal/*`: 완료된 작업이 일어난 시점과 이력",
+        "- `ssot/journal/*`: when completed work happened",
     ),
     (
-        "- `docs/ideas/YYYY-MM-brainstorming.md`: 공식 현재 상태가 아닌 브레인스토밍과 후보 아이디어",
-        "- `docs/ideas/YYYY-MM-brainstorming.md`: brainstorming and candidate ideas that are not official current state",
+        "- `ssot/ideas/YYYY-MM-brainstorming.md`: 공식 현재 상태가 아닌 브레인스토밍과 후보 아이디어",
+        "- `ssot/ideas/YYYY-MM-brainstorming.md`: brainstorming and candidate ideas that are not official current state",
     ),
     (
-        "`docs/architecture/system-overview.md`는 고정된 architecture 진입점입니다. 프로젝트별 세부 architecture 문서는 이 문서에서 역할과 함께 링크하며, 링크되고 현재 질문이나 작업과 관련된 문서만 읽습니다. 링크되지 않은 파일명을 추측하지 않습니다.",
-        "`docs/architecture/system-overview.md` is the fixed architecture entry point. It links project-specific detailed architecture documents together with their roles; read only documents that are linked there and relevant to the current question or task. Do not guess unlinked filenames.",
+        "`ssot/architecture/system-overview.md`는 고정된 architecture 진입점입니다. 프로젝트별 세부 architecture 문서는 이 문서에서 역할과 함께 링크하며, 링크되고 현재 질문이나 작업과 관련된 문서만 읽습니다. 링크되지 않은 파일명을 추측하지 않습니다.",
+        "`ssot/architecture/system-overview.md` is the fixed architecture entry point. It links project-specific detailed architecture documents together with their roles; read only documents that are linked there and relevant to the current question or task. Do not guess unlinked filenames.",
     ),
     ("## 변경 규칙", "## Change Rules"),
     (
-        "아이디어가 실제 방향으로 채택되면 `docs/project-state.md`, `docs/architecture/*`, `docs/decisions/*` 중 맞는 위치로 승격합니다.",
-        "When an idea is adopted, promote it to the right place in `docs/project-state.md`, `docs/architecture/*`, or `docs/decisions/*`.",
+        "아이디어가 실제 방향으로 채택되면 `ssot/project-state.md`, `ssot/architecture/*`, `ssot/decisions/*` 중 맞는 위치로 승격합니다.",
+        "When an idea is adopted, promote it to the right place in `ssot/project-state.md`, `ssot/architecture/*`, or `ssot/decisions/*`.",
     ),
     ("## AI 작업 규칙", "## AI Work Rules"),
     (
-        "- `docs/project-state.md`가 현재 상태와 일치하는지 확인합니다.",
-        "- Confirm whether `docs/project-state.md` still matches current state.",
+        "- `ssot/project-state.md`가 현재 상태와 일치하는지 확인합니다.",
+        "- Confirm whether `ssot/project-state.md` still matches current state.",
     ),
     (
-        "- 구조나 동작이 바뀌었으면 `docs/architecture/*`를 갱신합니다.",
-        "- Update `docs/architecture/*` if structure or behavior changed.",
+        "- 구조나 동작이 바뀌었으면 `ssot/architecture/*`를 갱신합니다.",
+        "- Update `ssot/architecture/*` if structure or behavior changed.",
     ),
     (
         "- 중요한 결정에는 ADR을 추가합니다.",
         "- Add an ADR for important decisions.",
     ),
     (
-        "- 완료된 작업은 `docs/journal/YYYY-MM.md`에 기록합니다.",
-        "- Record completed work in `docs/journal/YYYY-MM.md`.",
+        "- 완료된 작업은 `ssot/journal/YYYY-MM.md`에 기록합니다.",
+        "- Record completed work in `ssot/journal/YYYY-MM.md`.",
     ),
 )
 _CONSTITUTION_LEGACY_REQUIRED_SEMANTIC_GROUPS = (
-    CONSTITUTION_V3_REQUIRED_SEMANTIC_GROUPS
+    CONSTITUTION_V4_REQUIRED_SEMANTIC_GROUPS
 )
-CONSTITUTION_V3_REQUIRED_SEMANTIC_GROUPS += (
+CONSTITUTION_V4_REQUIRED_SEMANTIC_GROUPS += (
     ("## 추론 및 모호성", "## Inference and Ambiguity"),
     (
         "승인된 결정만으로 구현 사실, 현재 아키텍처, 완료 이력을 추론하지 않습니다.",
@@ -201,7 +203,7 @@ _UTF8_BOM = b"\xef\xbb\xbf"
 class ContractState(str, Enum):
     NOT_INSTALLED = "not_installed"
     LEGACY_UNVERSIONED = "legacy_unversioned"
-    CURRENT_V3 = "current_v3"
+    CURRENT_V4 = "current_v4"
     OUTDATED = "outdated"
     UNSUPPORTED_NEWER = "unsupported_newer"
     INVALID_MARKER = "invalid_marker"
@@ -340,7 +342,7 @@ def _versioned_state(version: int) -> ContractState:
         return ContractState.OUTDATED
     if version > CURRENT_CONTRACT_VERSION:
         return ContractState.UNSUPPORTED_NEWER
-    return ContractState.CURRENT_V3
+    return ContractState.CURRENT_V4
 
 
 def _contains_required_token(content: str, token: str) -> bool:
@@ -408,15 +410,19 @@ def inspect_agents_contract(content: str) -> ContractInspection:
     managed_lines = [
         line for index, line in active if begin_index < index < end_index
     ]
+    if version == CURRENT_CONTRACT_VERSION and not set(BOUNDARY).intersection(managed_lines):
+        return ContractInspection(ContractState.AMBIGUOUS, version)
+    if version is not None and version < CURRENT_CONTRACT_VERSION:
+        managed_lines = [line.replace("docs/", "ssot/") for line in managed_lines]
     managed_content = "\n".join(managed_lines)
     if any(
         not _contains_required_token(managed_content, token)
-        for token in AGENTS_V3_REQUIRED_TOKENS
+        for token in AGENTS_V4_REQUIRED_TOKENS
     ):
         return ContractInspection(ContractState.AMBIGUOUS, version)
     if not _has_required_semantic_groups(
         managed_lines,
-        AGENTS_V3_REQUIRED_SEMANTIC_GROUPS,
+        AGENTS_V4_REQUIRED_SEMANTIC_GROUPS,
     ):
         return ContractInspection(ContractState.AMBIGUOUS, version)
 
@@ -443,15 +449,19 @@ def inspect_constitution_contract(content: str) -> ContractInspection:
         return ContractInspection(ContractState.INVALID_MARKER, version)
 
     active_lines = [line for _, line in active]
+    if markers and markers[0][1] == CURRENT_CONTRACT_VERSION and not set(BOUNDARY).intersection(active_lines):
+        return ContractInspection(ContractState.AMBIGUOUS, CURRENT_CONTRACT_VERSION)
+    if not markers or markers[0][1] < CURRENT_CONTRACT_VERSION:
+        active_lines = [line.replace("docs/", "ssot/") for line in active_lines]
     active_content = "\n".join(active_lines)
     has_required_tokens = all(
         _contains_required_token(active_content, token)
-        for token in CONSTITUTION_V3_REQUIRED_TOKENS
+        for token in CONSTITUTION_V4_REQUIRED_TOKENS
     )
     has_required_semantics = _has_required_semantic_groups(
         active_lines,
         (
-            CONSTITUTION_V3_REQUIRED_SEMANTIC_GROUPS
+            CONSTITUTION_V4_REQUIRED_SEMANTIC_GROUPS
             if markers
             else _CONSTITUTION_LEGACY_REQUIRED_SEMANTIC_GROUPS
         ),
@@ -473,7 +483,7 @@ def inspect_constitution_contract(content: str) -> ContractInspection:
 def plan_contract_action(existed: bool, state: ContractState) -> ContractAction:
     if state is ContractState.NOT_INSTALLED:
         return ContractAction.APPEND if existed else ContractAction.CREATE
-    if state is ContractState.CURRENT_V3:
+    if state is ContractState.CURRENT_V4:
         return ContractAction.SKIP
     return ContractAction.REVIEW
 
@@ -481,7 +491,7 @@ def plan_contract_action(existed: bool, state: ContractState) -> ContractAction:
 def plan_constitution_action(existed: bool, state: ContractState) -> ContractAction:
     if not existed:
         return ContractAction.CREATE
-    if state is ContractState.CURRENT_V3:
+    if state is ContractState.CURRENT_V4:
         return ContractAction.SKIP
     return ContractAction.REVIEW
 
@@ -744,7 +754,7 @@ def _verify_owned_entry(
     ):
         raise OSError(f"Managed SSOT owned path changed: {path}")
 
-    file_fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent_fd)
+    file_fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent_fd)
     try:
         descriptor_metadata = os.fstat(file_fd)
         descriptor_identity = (
@@ -1050,12 +1060,42 @@ def _normalize_language(language: str) -> str:
     return normalized
 
 
+def _has_initial_record(root_fd, target, path):
+    """Do not create monthly placeholders or a second ADR-001 on reinstall."""
+    patterns = {"ideas": r"\d{4}-(?:0[1-9]|1[0-2])-.+\.md",
+                "journal": r"\d{4}-(?:0[1-9]|1[0-2])\.md",
+                "decisions": r"ADR-001-.+\.md"}
+    pattern = patterns.get(path.parent.name)
+    if not pattern:
+        return False
+    parent = _open_managed_parent(root_fd, target, path)
+    try:
+        for name in os.listdir(parent):
+            if re.fullmatch(pattern, name):
+                entry = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                if not stat.S_ISREG(entry.st_mode) or entry.st_nlink != 1:
+                    raise OSError(f"Unsafe existing SSOT record: {path.parent / name}")
+                return True
+        return False
+    finally:
+        os.close(parent)
+
+
+def claude_imports(text: str) -> int:
+    return sum(len(re.findall(r"(?:^|\s)@(?:\./)?AGENTS\.md(?=\s|$)", line))
+               for _, line in _active_markdown_lines(text))
+
+
 def apply_ssot(
     root: str | Path,
     project_name: str | None = None,
     today: str | None = None,
     language: str = DEFAULT_LANGUAGE,
 ) -> dict[str, list[str]]:
+    return _install(root, project_name, today, language, claude=False)
+
+
+def _install(root, project_name, today, language, *, claude):
     display_root = Path(root).absolute()
     target = Path(root).resolve()
     selected_language = _normalize_language(language)
@@ -1064,32 +1104,35 @@ def apply_ssot(
     updated: list[str] = []
     skipped: list[str] = []
     agents_path = target / "AGENTS.md"
-    constitution_path = target / "docs" / "README.md"
+    constitution_path = target / "ssot" / "README.md"
     files: tuple[tuple[Path, str], ...] = (
         (constitution_path, "docs-README.md.template"),
-        (target / "docs" / "project-state.md", "project-state.md.template"),
+        (target / "ssot" / "project-state.md", "project-state.md.template"),
         (
-            target / "docs" / "ideas" / f"{values['YEAR_MONTH']}-brainstorming.md",
+            target / "ssot" / "ideas" / f"{values['YEAR_MONTH']}-brainstorming.md",
             "ideas.md.template",
         ),
         (
-            target / "docs" / "architecture" / "system-overview.md",
+            target / "ssot" / "architecture" / "system-overview.md",
             "system-overview.md.template",
         ),
         (
-            target / "docs" / "decisions" / "ADR-001-documentation-single-source-of-truth.md",
+            target / "ssot" / "decisions" / "ADR-001-documentation-single-source-of-truth.md",
             "ADR-001-documentation-single-source-of-truth.md.template",
         ),
-        (target / "docs" / "journal" / f"{values['YEAR_MONTH']}.md", "journal.md.template"),
+        (target / "ssot" / "journal" / f"{values['YEAR_MONTH']}.md", "journal.md.template"),
     )
     directories = (
-        target / "docs",
-        target / "docs" / "architecture",
-        target / "docs" / "decisions",
-        target / "docs" / "ideas",
-        target / "docs" / "journal",
+        target / "ssot",
+        target / "ssot" / "architecture",
+        target / "ssot" / "decisions",
+        target / "ssot" / "ideas",
+        target / "ssot" / "journal",
     )
     managed_files = (agents_path, *(path for path, _ in files))
+    claude_path = target / "CLAUDE.md"
+    if claude:
+        managed_files += (claude_path,)
     root_fd = _open_target_directory(target)
     try:
         with _target_lock(root_fd, target):
@@ -1109,11 +1152,24 @@ def apply_ssot(
                 constitution_existed, constitution_inspection.state
             )
 
+            # A v3 project must not acquire a second source of truth on reinstall.
+            old = target / "docs" / "README.md"
+            legacy = False
+            if not old.parent.is_symlink() and not old.is_symlink() and old.is_file():
+                old_text = old.read_text(encoding="utf-8-sig", errors="replace")
+                legacy = any(_is_reserved_control(line, "docs-constitution")
+                             for _, line in _active_markdown_lines(old_text))
+            if legacy or agents_inspection.version == 3 or (
+                agents_action is ContractAction.REVIEW and not constitution_existed
+                and (target / "docs").is_dir()
+            ):
+                paths = [str(p) for p in (agents_path, old, constitution_path) if p.is_file()]
+                return dict(created=[], updated=[], skipped=paths, migration_review=paths)
             migration_review: list[str] = []
             if agents_existed and agents_action is not ContractAction.SKIP:
                 migration_review.append(str(display_root / "AGENTS.md"))
             if constitution_action is ContractAction.REVIEW:
-                migration_review.append(str(display_root / "docs" / "README.md"))
+                migration_review.append(str(display_root / "ssot" / "README.md"))
 
             agents_section = _render_template(
                 "AGENTS.md.template", values, selected_language
@@ -1134,10 +1190,7 @@ def apply_ssot(
                 for directory in directories:
                     _ensure_managed_directory(root_fd, target, directory)
 
-                if agents_action is ContractAction.CREATE:
-                    _create_managed_file(root_fd, target, agents_path, agents_section)
-                    updated.append(str(agents_path))
-                elif agents_action is not ContractAction.APPEND:
+                if agents_action in (ContractAction.SKIP, ContractAction.REVIEW):
                     skipped.append(str(agents_path))
 
                 constitution = _render_template(
@@ -1153,9 +1206,45 @@ def apply_ssot(
                     if path in existing_content:
                         skipped.append(str(path))
                         continue
+                    if constitution_existed and _has_initial_record(root_fd, target, path):
+                        continue
                     content = _render_template(template, values, selected_language)
                     _create_managed_file(root_fd, target, path, content)
                     created.append(str(path))
+                for name in skipped:
+                    path = Path(name)
+                    parent = _open_managed_parent(root_fd, target, path)
+                    try:
+                        _verify_owned_entry(parent, path.name, existing_content[path].identity, path, 1)
+                    finally:
+                        os.close(parent)
+
+                # A fresh bootstrap must never precede its documents.
+                if agents_action is ContractAction.CREATE:
+                    _create_managed_file(root_fd, target, agents_path, agents_section)
+                    updated.append(str(agents_path))
+
+                if claude:
+                    adapter = existing_content.get(claude_path)
+                    if adapter is None:
+                        _create_managed_file(root_fd, target, claude_path, "@AGENTS.md\n")
+                        created.append(str(claude_path))
+                    else:
+                        count = claude_imports(adapter.content)
+                        if count == 0 and claude_imports(adapter.content + "\n\n@AGENTS.md\n") == 1:
+                            _replace_existing_agents(root_fd, target, claude_path,
+                                                     adapter.identity, "@AGENTS.md\n")
+                            updated.append(str(claude_path))
+                        else:
+                            skipped.append(str(claude_path))
+                            parent = _open_managed_parent(root_fd, target, claude_path)
+                            try:
+                                _verify_owned_entry(parent, claude_path.name, adapter.identity, claude_path, 1)
+                            finally:
+                                os.close(parent)
+                            if count != 1:
+                                migration_review.append(str(claude_path))
+
             except BaseException as installation_error:
                 if append_receipt is not None:
                     try:
@@ -1184,7 +1273,7 @@ def apply_ssot(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Install docs-based SSOT project documentation.")
+    parser = argparse.ArgumentParser(description="Install the v4 project contract in ssot/.")
     parser.add_argument("target", nargs="?", default=".", help="Target project root")
     parser.add_argument("--project-name", help="Project display name")
     parser.add_argument("--date", help="Date to use in generated ADR/journal files, YYYY-MM-DD")
@@ -1194,9 +1283,12 @@ def main() -> None:
         default=DEFAULT_LANGUAGE,
         help="Language for generated documents, default: ko",
     )
+    parser.add_argument("--claude", action="store_true", help="Connect Claude Code via @AGENTS.md")
     args = parser.parse_args()
 
-    result = apply_ssot(args.target, project_name=args.project_name, today=args.date, language=args.language)
+    result = _install(args.target, args.project_name, args.date, args.language, claude=args.claude)
+    if any(Path(name) == Path(args.target).resolve() / "docs/README.md" for name in result["migration_review"]):
+        print("Existing docs/ contract preserved. Preview v3 moves with review_ssot.py migration TARGET.", file=sys.stderr)
     for key in ("created", "updated", "skipped", "migration_review"):
         print(f"{key}:")
         for path in result[key]:

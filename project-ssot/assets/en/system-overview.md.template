@@ -4,7 +4,7 @@
 
 Explain the overall system structure at a glance.
 
-`docs/architecture/system-overview.md` is the fixed entry point for every architecture question. Read this document first, then read only documents linked here that are relevant to the question or task.
+`ssot/architecture/system-overview.md` is the fixed entry point for every architecture question. Read this document first, then read only documents linked here that are relevant to the question or task.
 
 ## High-Level Architecture
 

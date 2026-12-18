@@ -1,14 +1,16 @@
-<!-- project-ssot:docs-constitution version=3 -->
+<!-- project-ssot:docs-constitution version=4 -->
 # Documentation Constitution
 
 This document defines the documentation system for `{{PROJECT_NAME}}`.
 People and AI agents use this as the shared documentation standard.
 
+Reserve `ssot/` for the listed roles only. Use `docs/` for general documents and plans, and `artifacts/` for reports and logs when needed.
+
 ## Core Principle
 
 ### Single Source of Truth
 
-The current project state must be recorded only in `docs/project-state.md`.
+The current project state must be recorded only in `ssot/project-state.md`.
 
 Do not duplicate current phase, current features, current priorities, current constraints, technical debt, or roadmap in other documents.
 
@@ -16,28 +18,28 @@ Do not duplicate current phase, current features, current priorities, current co
 
 Each document has one role.
 
-- `docs/project-state.md`: what is true now
-- `docs/architecture/*`: how the system works now
-- `docs/decisions/*`: why important decisions were made
-- `docs/journal/*`: when completed work happened
-- `docs/ideas/YYYY-MM-brainstorming.md`: brainstorming and candidate ideas that are not official current state
+- `ssot/project-state.md`: what is true now
+- `ssot/architecture/*`: how the system works now
+- `ssot/decisions/*`: why important decisions were made
+- `ssot/journal/*`: when completed work happened
+- `ssot/ideas/YYYY-MM-brainstorming.md`: brainstorming and candidate ideas that are not official current state
 
 ## Document Priority
 
 When documents conflict, use this order:
 
-1. `docs/project-state.md`
-2. `docs/architecture/*`
-3. `docs/decisions/*`
-4. `docs/journal/*`
-5. `docs/ideas/*`
+1. `ssot/project-state.md`
+2. `ssot/architecture/*`
+3. `ssot/decisions/*`
+4. `ssot/journal/*`
+5. `ssot/ideas/*`
 
 Higher-priority documents win. If documentation and implementation disagree, treat the documentation as a candidate for correction unless the implementation is clearly wrong.
 
 ## Document Structure
 
 ```text
-docs/
+ssot/
 ├── README.md
 ├── project-state.md
 ├── ideas/
@@ -53,9 +55,9 @@ docs/
     └── YYYY-MM.md
 ```
 
-## `docs/project-state.md`
+## `ssot/project-state.md`
 
-`docs/project-state.md` is the Single Source of Truth for current state.
+`ssot/project-state.md` is the Single Source of Truth for current state.
 
 Include:
 
@@ -97,9 +99,9 @@ The following checker does not execute documentation content or commands. It val
 python3 <project-ssot-skill-dir>/scripts/check_ssot_evidence.py <target-project-root>
 ```
 
-Evidence remains optional for existing Contract v3 projects. Use `--require` only after the project explicitly adopts strict coverage for actual list claims under Current Features, Known Constraints, and Technical Debt.
+Evidence remains optional for existing Contract v4 projects. Use `--require` only after the project explicitly adopts strict coverage for actual list claims under Current Features, Known Constraints, and Technical Debt.
 
-## `docs/architecture/`
+## `ssot/architecture/`
 
 Architecture documents describe how the system currently works.
 
@@ -111,7 +113,7 @@ Create project-specific detailed architecture documents by responsibility when n
 
 Architecture documents explain current structure, not work phases or priorities.
 
-## `docs/decisions/`
+## `ssot/decisions/`
 
 Store Architecture Decision Records here.
 
@@ -123,9 +125,9 @@ Purpose:
 Filename format:
 
 ```text
-docs/decisions/ADR-001-documentation-single-source-of-truth.md
-docs/decisions/ADR-002-example-decision.md
-docs/decisions/ADR-XXX-*.md
+ssot/decisions/ADR-001-documentation-single-source-of-truth.md
+ssot/decisions/ADR-002-example-decision.md
+ssot/decisions/ADR-XXX-*.md
 ```
 
 Rules:
@@ -147,14 +149,14 @@ Alternatives Considered
 Consequences
 ```
 
-## `docs/journal/`
+## `ssot/journal/`
 
 Record completed work history here.
 
 Filename format:
 
 ```text
-docs/journal/YYYY-MM.md
+ssot/journal/YYYY-MM.md
 ```
 
 Record:
@@ -165,22 +167,22 @@ Record:
 - Next steps identified at that time
 - Manual operational work
 
-The journal is historical. Use `docs/project-state.md` to judge current state.
+The journal is historical. Use `ssot/project-state.md` to judge current state.
 
-## `docs/ideas/`
+## `ssot/ideas/`
 
 Record unadopted ideas, candidate features, brainstorming notes, and items to revisit later here.
 
 Filename format:
 
 ```text
-docs/ideas/YYYY-MM-brainstorming.md
-docs/ideas/YYYY-MM-storyboard.md
-docs/ideas/YYYY-MM-user-flows.md
-docs/ideas/YYYY-MM-notes.md
+ssot/ideas/YYYY-MM-brainstorming.md
+ssot/ideas/YYYY-MM-storyboard.md
+ssot/ideas/YYYY-MM-user-flows.md
+ssot/ideas/YYYY-MM-notes.md
 ```
 
-The installer creates only `docs/ideas/YYYY-MM-brainstorming.md` by default.
+The installer creates only `ssot/ideas/YYYY-MM-brainstorming.md` by default.
 Add the storyboard, user-flows, and notes files only when needed.
 Every ideas document must begin by stating that it is not official current state.
 
@@ -199,8 +201,8 @@ Do not record:
 - Current system behavior
 - Completed work history
 
-When an idea is adopted, promote it to the right place in `docs/project-state.md`, `docs/architecture/*`, or `docs/decisions/*`.
-`docs/ideas/*` is not official current state and always has lower authority when documents conflict.
+When an idea is adopted, promote it to the right place in `ssot/project-state.md`, `ssot/architecture/*`, or `ssot/decisions/*`.
+`ssot/ideas/*` is not official current state and always has lower authority when documents conflict.
 
 ## Inference and Ambiguity
 
@@ -214,75 +216,67 @@ If the change scope is materially ambiguous, preserve existing content and repor
 
 Feature added:
 
-- `docs/project-state.md`
-- Relevant `docs/architecture/*` if needed
-- `docs/journal/YYYY-MM.md` after completion
+- `ssot/project-state.md`
+- Relevant `ssot/architecture/*` if needed
+- `ssot/journal/YYYY-MM.md` after completion
 
 Feature removed:
 
-- `docs/project-state.md`
-- Relevant `docs/architecture/*`
-- `docs/journal/YYYY-MM.md` after completion
+- `ssot/project-state.md`
+- Relevant `ssot/architecture/*`
+- `ssot/journal/YYYY-MM.md` after completion
 
 Architecture changed:
 
 - New ADR
-- Relevant `docs/architecture/*`
-- `docs/project-state.md`
-- `docs/journal/YYYY-MM.md` after completion
+- Relevant `ssot/architecture/*`
+- `ssot/project-state.md`
+- `ssot/journal/YYYY-MM.md` after completion
 
-Database/storage changed:
+### Changes to database, storage or external integrations
 
-- `docs/architecture/system-overview.md` or an existing detail document linked from it
-- If a new detail document is created, add its link and role to Related Documents in `docs/architecture/system-overview.md`
-- `docs/project-state.md`
+- `ssot/architecture/system-overview.md` or an existing detail document linked from it
+- If a new detail document is created, add its link and role to Related Documents in `ssot/architecture/system-overview.md`
+- `ssot/project-state.md`
 - ADR if needed
-- `docs/journal/YYYY-MM.md` after completion
-
-External integration changed:
-
-- `docs/architecture/system-overview.md` or an existing detail document linked from it
-- If a new detail document is created, add its link and role to Related Documents in `docs/architecture/system-overview.md`
-- `docs/project-state.md`
-- ADR if needed
-- `docs/journal/YYYY-MM.md` after completion
+- `ssot/journal/YYYY-MM.md` after completion
 
 Technical debt added or resolved:
 
-- `docs/project-state.md`
-- `docs/journal/YYYY-MM.md` after completion
+- `ssot/project-state.md`
+- `ssot/journal/YYYY-MM.md` after completion
 
 ## Document Routing
 
 `AGENTS.md` is the lightweight entry point and document router for AI agents. It does not duplicate detailed project knowledge.
 
-- Read `docs/project-state.md` for current state, features, priorities, constraints, and technical debt.
-- Read `docs/architecture/system-overview.md` for overall architecture and system behavior.
-- Read the relevant ADR in `docs/decisions/` for important decisions and reasons.
-- Read the relevant monthly file in `docs/journal/` for completed work and history.
-- Read the relevant file in `docs/ideas/` for unadopted ideas.
-- Document roles and maintenance rules are defined in `docs/README.md`.
+- Read `ssot/project-state.md` for current state, features, priorities, constraints, and technical debt.
+- Read `ssot/architecture/system-overview.md` for overall architecture and system behavior.
+- Read the relevant ADR in `ssot/decisions/` for important decisions and reasons.
+- Read the relevant monthly file in `ssot/journal/` for completed work and history.
+- Read the relevant file in `ssot/ideas/` for unadopted ideas.
+- Document roles and maintenance rules are defined in `ssot/README.md`.
 
-`docs/architecture/system-overview.md` is the fixed architecture entry point. It links project-specific detailed architecture documents together with their roles; read only documents that are linked there and relevant to the current question or task. Do not guess unlinked filenames.
+`ssot/architecture/system-overview.md` is the fixed architecture entry point. It links project-specific detailed architecture documents together with their roles; read only documents that are linked there and relevant to the current question or task. Do not guess unlinked filenames.
 
 ## AI Work Rules
 
 All AI agents must read these before project-changing work:
 
-1. `docs/README.md`
-2. `docs/project-state.md`
+1. `ssot/README.md`
+2. `ssot/project-state.md`
 
-If the current question or task concerns architecture or system behavior, start at `docs/architecture/system-overview.md` and read only the linked detailed architecture documents relevant to the current task. Do not guess unlinked filenames.
+If the current question or task concerns architecture or system behavior, start at `ssot/architecture/system-overview.md` and read only the linked detailed architecture documents relevant to the current task. Do not guess unlinked filenames.
 
 After work:
 
-- Confirm whether `docs/project-state.md` still matches current state.
-- Update `docs/architecture/*` if structure or behavior changed.
+- Confirm whether `ssot/project-state.md` still matches current state.
+- Update `ssot/architecture/*` if structure or behavior changed.
 - Add an ADR for important decisions.
-- Record completed work in `docs/journal/YYYY-MM.md`.
+- Record completed work in `ssot/journal/YYYY-MM.md`.
 
 ## Final Principle
 
-`docs/README.md` is the documentation constitution.
+`ssot/README.md` is the documentation constitution.
 
-`docs/project-state.md` is the current truth.
+`ssot/project-state.md` is the current truth.

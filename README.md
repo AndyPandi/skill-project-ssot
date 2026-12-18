@@ -1,193 +1,81 @@
-# Project SSOT Skill
+# Project SSOT
 
-`project-ssot`은 프로젝트의 문서 체계와 `AGENTS.md` 규칙을 설정하고 유지하는 Codex Skill입니다.
+Codex와 Claude Code가 같은 프로젝트 기록을 읽고 갱신하도록 돕는 스킬입니다. **Contract v4**는 프로젝트 문서 규칙의 버전입니다. 현재 상태를 `ssot/project-state.md` 한 곳에 기록하고 공식 문서를 일반 자료와 분리합니다.
 
-이 스킬은 프로젝트 문서를 다음 원칙으로 정리합니다.
+## 스킬 설치
 
-- `AGENTS.md`: Codex와 AI 에이전트가 따를 작업 규칙과 SSOT 문서 탐색·업데이트 라우팅
-- `docs/README.md`: 문서 체계의 헌법
-- `docs/project-state.md`: 현재 프로젝트 상태의 유일한 Single Source of Truth
-- `docs/architecture/*`: 현재 시스템 구조와 동작 방식
-- `docs/decisions/ADR-XXX-*.md`: 중요한 의사결정과 이유
-- `docs/journal/YYYY-MM.md`: 완료된 작업 이력
-- `docs/ideas/YYYY-MM-*.md`: 공식 현재 상태가 아닌 후보 아이디어와 브레인스토밍 메모
-
-스킬이 문서 체계를 설치한 뒤에는 생성된 `AGENTS.md`가 Codex에게 SSOT 규칙을 계속 지키도록 안내합니다.
-
-## 핵심 원칙
-
-- 현재 상태, 기능, 우선순위, 제약, 기술 부채는 `docs/project-state.md`에만 둡니다.
-- 시스템 구조와 동작은 `docs/architecture/*`에 둡니다.
-- 중요한 결정과 이유는 `docs/decisions/*`의 ADR로 남깁니다.
-- 완료된 작업은 `docs/journal/*`에 기록합니다.
-- 채택 전 아이디어는 `docs/ideas/*`에 분리합니다.
-- `AGENTS.md`는 상세 프로젝트 지식의 복사본이 아니라 가벼운 작업 규칙과 문서 라우터로 유지합니다.
-
-## AI 문서 라우팅
-
-질문이나 작업 의도에 따라 AI는 다음 진입점을 사용합니다.
-
-- 현재 상태 → `docs/project-state.md`
-- 아키텍처 → `docs/architecture/system-overview.md`
-- 결정 이유 → `docs/decisions/`
-- 완료된 이력 → `docs/journal/`
-- 미채택 아이디어 → `docs/ideas/`
-- 문서 역할과 유지보수 규칙 → `docs/README.md`
-
-아키텍처 세부 문서는 `docs/architecture/system-overview.md`에서 연결하며, AI는 현재 요청에 필요한 문서만 선택해서 읽습니다.
-
-## 현재 상태 근거 표시
-
-중요한 현재 기능, 제약, 기술 부채에는 코드·테스트 파일이나 배포 확인 번호를 연결하는 선택형 근거 표시를 추가할 수 있습니다.
-
-```md
-- 결제 API를 운영 환경에서 제공합니다.
-  <!-- project-ssot:evidence {"claim_id":"payment-api","verified_on":"2026-07-20","sources":[{"kind":"repository","path":"src/payments/api.py"},{"kind":"external","reference":"deploy-2026-07-20"}]} -->
-```
-
-근거 검사기는 문서 속 명령이나 내용을 실행하지 않습니다. 표시 형식, 중복 JSON 키와 근거, 날짜, 저장소 경로의 존재·안전성, 흔한 비밀정보 형태를 확인합니다.
-
-```bash
-python3 project-ssot/scripts/check_ssot_evidence.py /path/to/target-project
-```
-
-기존 Contract v3 프로젝트에서는 근거 표시가 선택 사항입니다. 모든 현재 상태 주장에 근거를 요구하기로 한 프로젝트만 `--require`를 사용합니다.
-
-## 저장소 구조
-
-```text
-.
-├── README.md
-└── project-ssot/
-    ├── SKILL.md
-    ├── agents/
-    │   └── openai.yaml
-    ├── assets/
-    │   ├── *.template
-    │   └── en/
-    │       └── *.template
-    ├── references/
-    │   └── pythonless-install.md
-    └── scripts/
-        ├── check_ssot_evidence.py
-        └── init_ssot_docs.py
-```
-
-## 생성되는 문서 구조
-
-스킬 또는 installer를 대상 프로젝트에 적용하면 다음 구조가 생성됩니다.
-
-```text
-target-project/
-├── AGENTS.md
-└── docs/
-    ├── README.md
-    ├── project-state.md
-    ├── ideas/
-    │   └── YYYY-MM-brainstorming.md
-    ├── architecture/
-    │   └── system-overview.md
-    ├── decisions/
-    │   └── ADR-001-documentation-single-source-of-truth.md
-    └── journal/
-        └── YYYY-MM.md
-```
-
-## 안전 동작
-
-installer는 기존 프로젝트에 적용해도 위험하지 않도록 보수적으로 동작합니다.
-
-- 기존 문서는 보존하고 누락된 문서와 디렉터리만 생성합니다.
-- 표식과 표준 SSOT 제목이 없는 custom `AGENTS.md`는 원문을 보존한 뒤 독립 v3 블록을 한 번 추가할 수 있습니다.
-- 유효한 v3 계약은 재실행해도 변경하지 않습니다.
-- legacy, outdated, future, invalid, ambiguous 계약은 자동 업그레이드하거나 다운그레이드하지 않고 `migration_review`에 보고합니다.
-- `$project-ssot`을 명시적으로 호출한 의미 마이그레이션은 기존 내용을 역할별 문서로 분류하고, 모호한 내용은 보존한 채 보고합니다.
-- POSIX lock, no-follow 검사, create-only publication으로 동시 실행과 symlink·hard-link·부분 쓰기 위험을 방어합니다.
-- 호환되는 Python을 실행할 수 없거나 installer가 변경 전에 정확한 `ENOTSUP`을 반환하면 Python 없는 직접 설치 절차를 사용할 수 있습니다.
-- 다른 installer 오류가 발생한 뒤에는 Pythonless 경로로 안전 검사를 우회하지 않습니다.
-
-기존 문서가 많은 프로젝트라면 installer만 직접 실행하기보다 Codex에서 `$project-ssot`을 명시적으로 호출해 의미 보존 병합을 요청하는 것을 권장합니다.
-
-## Codex Skill로 설치하기
-
-저장소를 clone한 뒤 `project-ssot` 폴더를 사용자 skill 경로에 복사하거나 symlink로 연결합니다.
-
-복사 방식:
+저장소를 한 번 복제한 뒤 사용하는 도구의 명령만 실행하세요. 두 도구가 같은 패키지를 참조할 수 있습니다. 아래 예시는 macOS와 Linux용입니다.
 
 ```bash
 git clone https://github.com/AndyPandi/skill-project-ssot.git
+cd skill-project-ssot
+```
+
+**Codex**
+
+```bash
 mkdir -p ~/.agents/skills
-cp -R skill-project-ssot/project-ssot ~/.agents/skills/project-ssot
+ln -s "$PWD/project-ssot" ~/.agents/skills/project-ssot
 ```
 
-symlink 방식:
+**Claude Code**
 
 ```bash
-git clone https://github.com/AndyPandi/skill-project-ssot.git
-mkdir -p ~/.agents/skills
-ln -s "$(pwd)/skill-project-ssot/project-ssot" ~/.agents/skills/project-ssot
+mkdir -p ~/.claude/skills
+ln -s "$PWD/project-ssot" ~/.claude/skills/project-ssot
 ```
 
-Windows PowerShell 복사 방식:
+이미 설치했다면 같은 경로에 중복 복사하지 마세요. 링크 방식은 복제한 저장소에서 `git pull --ff-only`로 갱신합니다. 복사 방식은 기존 사용자 변경을 먼저 보존하고 패키지 폴더만 교체하세요. 새 세션에서 스킬을 확인합니다.
 
-```powershell
-git clone https://github.com/AndyPandi/skill-project-ssot.git
-New-Item -ItemType Directory -Force "$HOME\.agents\skills"
-Copy-Item -Recurse skill-project-ssot\project-ssot "$HOME\.agents\skills\project-ssot"
-```
+## 내 프로젝트에서 사용하기
 
-Codex에서 스킬이 바로 보이지 않으면 Codex를 재시작합니다.
-
-## Codex에서 사용하기
-
-설치 후 새 프로젝트에서 명시적으로 호출합니다. 생성 문서는 기본적으로 한국어입니다.
+대상 프로젝트를 열고 사용하는 도구에 맞게 요청하세요.
 
 ```text
-$project-ssot 이 프로젝트에 SSOT 문서 체계를 적용해줘.
+$project-ssot 이 프로젝트에 SSOT를 적용해줘.
+/project-ssot 이 프로젝트에 SSOT를 적용하고 Claude Code를 연결해줘.
 ```
 
-기존 문서를 보존하면서 추가하려면:
+Codex와 Claude Code는 루트 `AGENTS.md`를 공유합니다. Claude 연결을 요청하면 `CLAUDE.md`의 기존 지침을 보존하면서 `@AGENTS.md`를 한 번만 추가합니다. Claude 연결이 필요 없으면 기본 설치를 사용하세요.
 
-```text
-$project-ssot 기존 문서는 덮어쓰지 말고, 이 repo에 SSOT 문서 체계를 추가해줘.
-```
-
-영어 문서가 필요하면 요청에 명시합니다.
-
-```text
-$project-ssot Apply the SSOT documentation system to this repository in English.
-```
-
-## Python 없는 직접 설치
-
-`$project-ssot`은 Python 3가 없어도 설치된 스킬의 한국어·영어 템플릿을 AI가 직접 읽어 동일한 7개 SSOT artifact를 구성할 수 있습니다. 호환되는 Python 3를 실행할 수 있을 때는 deterministic installer를 우선 사용합니다.
-
-직접 설치 fallback은 호환되는 Python을 찾거나 실행할 수 없을 때, 또는 installer가 대상 변경 전에 정확한 secure-capability `ENOTSUP`을 반환할 때만 사용합니다. 자세한 절차는 `project-ssot/references/pythonless-install.md`에 있습니다.
-
-installer가 lock, symlink, hard-link, 파일 형식, 인코딩, 권한, 쓰기 또는 검증 오류를 보고한 뒤에는 직접 설치로 우회하지 않습니다.
-
-## installer 직접 실행하기
-
-installer와 선택형 근거 검사기를 직접 실행하려면 호환되는 Python 3가 필요합니다. native installer는 POSIX 전용이며 Windows에서는 WSL을 사용합니다.
+호환되는 Python 3와 POSIX 환경에서는 복제한 저장소에서 직접 실행할 수도 있습니다. 기본 언어는 한국어입니다. 영어는 `--language en`, Claude 연결은 `--claude`를 추가합니다.
 
 ```bash
-python3 project-ssot/scripts/init_ssot_docs.py /path/to/target-project
+python3 project-ssot/scripts/init_ssot_docs.py /path/to/project --claude
+python3 project-ssot/scripts/review_ssot.py health /path/to/project
 ```
 
-프로젝트 표시 이름을 지정하려면:
+같은 옵션으로 재실행하면 기존 문서를 보존하고 빠진 문서를 준비합니다. `migration_review`에 나온 파일은 직접 확인하세요. Windows에서는 WSL을 사용하거나, Python을 실행할 수 없는 경우 스킬의 [직접 설치 절차](project-ssot/references/pythonless-install.md)를 따르세요. 잠금·권한·파일 안전성 오류는 먼저 원인을 해결하세요.
+
+## v3에서 전환하기
+
+스킬 업데이트와 프로젝트 문서 전환은 별개입니다. 기존 `docs/` 계약을 발견하면 설치기는 새 상태 문서를 만들지 않습니다. 아래 명령은 이동 후보와 유지할 항목만 표시합니다.
 
 ```bash
-python3 project-ssot/scripts/init_ssot_docs.py /path/to/target-project --project-name "my-app"
+python3 project-ssot/scripts/review_ssot.py migration /path/to/project --json
 ```
 
-날짜를 고정하려면:
+복구할 수 있는 커밋이나 백업을 확보하고 스킬에 “기존 v3를 v4로 전환해줘. 일반 문서와 프로젝트 고유 규칙은 보존해줘”라고 요청하세요. 에이전트가 내용을 검토해 공식 문서만 옮기고 링크와 공통 지침을 갱신합니다. 대상이 이미 있거나 분류가 모호하면 수동 검토가 필요합니다. `docs/` 전체를 이동하지 마세요.
 
-```bash
-python3 project-ssot/scripts/init_ssot_docs.py /path/to/target-project --date 2026-06-22
-```
+## 문서 경계
 
-영어 문서를 생성하려면:
+| 위치 | 내용 |
+| --- | --- |
+| `ssot/README.md` | 문서 관리 규칙 |
+| `ssot/project-state.md` | 현재 기능, 우선순위, 제약과 기술 부채 |
+| `ssot/architecture/system-overview.md` | 시스템 개요와 연결된 세부 문서의 시작점 |
+| `ssot/decisions/ADR-XXX-*.md` | 중요한 결정과 이유 |
+| `ssot/journal/YYYY-MM.md` | 완료 이력 |
+| `ssot/ideas/YYYY-MM-*.md` | 미채택 아이디어 |
 
-```bash
-python3 project-ssot/scripts/init_ssot_docs.py /path/to/target-project --language en
-```
+일반 문서와 작업 계획은 `docs/`에, 별도 보고서와 로그는 필요할 때 `artifacts/` 등에 보관합니다. 스킬은 예상 밖 항목을 경고합니다. 다른 프로그램의 쓰기를 차단하거나 파일을 자동으로 삭제하지 않습니다.
+
+## 읽기 전용 검토
+
+`review_ssot.py`의 첫 번째 인수를 바꿔 사용할 수 있습니다.
+
+- `health`로 계약, 문서 경계, 개요의 상대 링크, 근거, 문서 크기와 반복 항목을 검사합니다.
+- `drift`로 Git 변경과 검증일을 대조합니다. 같은 날의 변경 순서나 의미상 불일치는 직접 확인해야 합니다.
+- `briefing`으로 현재 우선순위, 최근 기록과 미커밋 변경을 구분해 확인합니다.
+
+`--json`으로 결과를 받을 수 있습니다. `pass`와 `review`는 종료 코드 0, 검사 실패는 1입니다. 근거 표식은 선택 사항입니다. 프로젝트가 엄격한 근거 검사를 채택한 경우에만 `--require`를 사용하세요. [스킬 지침](project-ssot/SKILL.md)에 검증 방법이 있습니다.

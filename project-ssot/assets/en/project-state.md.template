@@ -1,7 +1,7 @@
 # Project State
 
 This document is the Single Source of Truth for the current state of `{{PROJECT_NAME}}`.
-Work history belongs in `docs/journal/`; structure details belong in `docs/architecture/`.
+Work history belongs in `ssot/journal/`; structure details belong in `ssot/architecture/`.
 
 ## Project Purpose
 
@@ -9,7 +9,7 @@ Describe the problem this project solves and the goals it serves.
 
 ## Current Architecture
 
-Summarize the current architecture. Keep details in `docs/architecture/*`.
+Summarize the current architecture. Keep details in `ssot/architecture/*`.
 
 ### Frontend
 
